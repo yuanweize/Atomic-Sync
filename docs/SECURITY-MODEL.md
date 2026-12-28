@@ -39,6 +39,7 @@ These controls reduce accidental execution; they do not make an authorized move 
 
 | Threat | Control |
 |---|---|
+| Cross-origin browser writes | Go standard-library origin protection rejects unsafe cross-origin browser requests, including on loopback; same-origin UI and non-browser clients remain supported. This does not replace authentication. |
 | Unauthenticated write or move | The reference/production deployment authenticates every protected API; only an application process explicitly listening on loopback may omit a token, while a Tailscale IP and every other non-loopback listener require at least 32 characters |
 | Accidental real move | Dry-run default, read-only reference source, exact job-name confirmation, and strict move/delete-source pairing |
 | Destination-only content deleted | No public `sync` mode or destination-pruning path; both operations use copy/move semantics |

@@ -62,7 +62,15 @@ func New(s *store.Store, runner *engine.Runner, token string) *API {
 	return a
 }
 
-func (a *API) Handler() http.Handler { return a.securityHeaders(a.auth(a.mux)) }
+func (a *API) Handler() http.Handler {
+	// Even an intentionally tokenless loopback instance must not accept
+	// cross-origin state-changing requests from unrelated browser pages.
+	var originGuard http.CrossOriginProtection
+	originGuard.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusForbidden, "cross-origin browser request denied")
+	}))
+	return a.securityHeaders(originGuard.Handler(a.auth(a.mux)))
+}
 
 func (a *API) routes() {
 	a.mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {

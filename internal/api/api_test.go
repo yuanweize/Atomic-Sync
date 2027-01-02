@@ -428,3 +428,38 @@ func TestRunningJobCannotBeUpdated(t *testing.T) {
 		t.Fatalf("running delete returned %d: %s", response.Code, response.Body.String())
 	}
 }
+
+func TestBrowserOriginGuard(t *testing.T) {
+	body, err := json.Marshal(validAPIJob("job_origin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, method, target, origin, fetchSite string
+		want                                    int
+	}{
+		{"cross-site write", "POST", "/api/jobs", "https://example.invalid", "cross-site", 403},
+		{"origin fallback", "POST", "/api/jobs", "https://example.invalid", "", 403},
+		{"same-site other origin", "POST", "/api/jobs", "https://example.invalid", "same-site", 403},
+		{"public read", "GET", "/api/health", "https://example.invalid", "cross-site", 200},
+		{"same origin", "POST", "/api/jobs", "http://example.com", "same-origin", 201},
+		{"native write", "POST", "/api/jobs", "", "", 201},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			harness := newHarness(t, "")
+			req := httptest.NewRequest(tc.method, tc.target, bytes.NewReader(body))
+			req.Header.Set("Content-Type", "application/json")
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.fetchSite != "" {
+				req.Header.Set("Sec-Fetch-Site", tc.fetchSite)
+			}
+			w := httptest.NewRecorder()
+			harness.handler.ServeHTTP(w, req)
+			if w.Code != tc.want {
+				t.Fatalf("got %d, want %d: %s", w.Code, tc.want, w.Body.String())
+			}
+		})
+	}
+}

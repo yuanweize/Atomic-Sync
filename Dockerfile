@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM golang:1.25.13-alpine AS build
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 WORKDIR /src
 ENV GOPROXY=https://proxy.golang.org|direct \
     GOTOOLCHAIN=local
@@ -21,18 +21,19 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
 
 # Build the current rclone release from source with the two transfer backends
 # and commands Atomic Sync actually uses. Explicit dependency floors retain
-# fixes for CVE-2026-56852 and GHSA-hrxh-6v49-42gf.
-FROM --platform=$BUILDPLATFORM golang:1.25.13-alpine AS rclone-build
+# fixes for CVE-2026-56852, GHSA-hrxh-6v49-42gf, and CVE-2026-97044.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS rclone-build
 WORKDIR /src
 ENV GOPROXY=https://proxy.golang.org|direct \
     GOTOOLCHAIN=local
 ARG TARGETOS
 ARG TARGETARCH
-ARG RCLONE_VERSION=v1.75.0
+ARG RCLONE_VERSION=v1.76.1
 COPY build/rclone-main.go.in ./main.go
 RUN go mod init atomic-sync-rclone \
     && go mod edit -require=github.com/rclone/rclone@$RCLONE_VERSION \
     && go mod edit -require=golang.org/x/crypto@v0.55.0 \
+    && go mod edit -require=golang.org/x/net@v0.64.0 \
     && go mod edit -require=golang.org/x/text@v0.39.0 \
     && go mod edit -require=google.golang.org/grpc@v1.85.0-dev.0.20260825072537-93e31b48545e
 RUN for attempt in 1 2 3; do \

@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  GO_VERSION: "1.25.12"
+  GO_VERSION: "1.27.5"
 
 jobs:
   verify:
@@ -89,7 +89,7 @@ jobs:
           trap cleanup EXIT
           docker cp "$container:/usr/local/bin/rclone" "$rclone_dir/rclone"
           chmod 0755 "$rclone_dir/rclone"
-          test "$("$rclone_dir/rclone" version | sed -n '1p')" = "rclone 1.75.0"
+          test "$("$rclone_dir/rclone" version | sed -n '1p')" = "rclone 1.76.1"
           ATOMIC_TEST_RCLONE_BIN="$rclone_dir/rclone" go test -count=1 ./internal/engine -run '^TestLocalRcloneDryRunAndMoveSemantics$'
 
       - name: Verify rclone token-refresh boundary
@@ -186,7 +186,7 @@ jobs:
           test "$(docker inspect --format '{{.State.Health.Status}}' atomic-sync-ci)" = healthy
           test "$(docker exec atomic-sync-ci id -u)" = 1000
           test "$(docker exec atomic-sync-ci awk '/CapEff/ {print $2}' /proc/1/status)" = 0000000000000000
-          test "$(docker exec atomic-sync-ci /usr/local/bin/rclone version | sed -n '1p')" = "rclone 1.75.0"
+          test "$(docker exec atomic-sync-ci /usr/local/bin/rclone version | sed -n '1p')" = "rclone 1.76.1"
           for command in check copy lsf lsjson move; do
             docker exec atomic-sync-ci /usr/local/bin/rclone "$command" --help >/dev/null
           done
